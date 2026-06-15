@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Sheet Live Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background: #f0f2f5; }
+        .dashboard-card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); max-width: 900px; margin: 0 auto; }
+        h2 { margin-top: 0; color: #1a73e8; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: #fff; }
+        th, td { border: 1px solid #e0e0e0; padding: 12px; text-align: left; }
+        th { background-color: #1a73e8; color: white; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        .status { font-weight: bold; padding: 6px 12px; border-radius: 20px; font-size: 14px; display: inline-block; }
+        .success { background: #e6f4ea; color: #137333; }
+        .failed { background: #fce8e6; color: #c5221f; }
+        .loading { background: #fef7e0; color: #b06000; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-card">
+        <h2>Mera Live Dashboard</h2>
+        <p>Status: <span id="status" class="status loading">Connecting...</span></p>
+        
+        <div style="overflow-x: auto;">
+            <div id="table-container">Data loading via local server...</div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/charts/loader.js"></script>
+
+    <script>
+        google.charts.load('current', {'packages':['table']});
+        google.charts.setOnLoadCallback(drawTable);
+
+        function drawTable() {
+            // Yeh aapka CSV link hai jise hum fetch karenge
+            const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRIdrwozz3Sq0tY7fh2oN4A0w5nV1XduEf6RWrQKbN_gsTgrSRmIOu1XJtv47a_O7Vepik2GtPf1yTC/pub?output=csv";
+            
+            fetch(csvUrl)
+            .then(response => {
+                if(!response.ok) throw new Error("Network status: " + response.status);
+                return response.text();
+            })
+            .then(csvText => {
+                // CSV ko array mein badalna
+                const lines = csvText.split("\n");
+                let html = '<table><thead><tr>';
+                
+                // Headers
+                const headers = lines[0].split(",");
+                headers.forEach(h => html += `<th>${h.replace(/"/g, '')}</th>`);
+                html += '</tr></thead><tbody>';
+                
+                // Rows
+                for(let i=1; i<lines.length; i++) {
+                    if(!lines[i].trim()) continue;
+                    html += '<tr>';
+                    const cols = lines[i].split(",");
+                    cols.forEach(c => html += `<td>${c.replace(/"/g, '')}</td>`);
+                    html += '</tr>';
+                }
+                html += '</tbody></table>';
+                
+                document.getElementById("status").innerText = "Connected Successfully! 🎉";
+                document.getElementById("status").className = "status success";
+                document.getElementById("table-container").innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById("status").innerText = "Sync Failed ❌";
+                document.getElementById("status").className = "status failed";
+                document.getElementById("table-container").innerText = "Error: " + err.message + "\n⚠️ Make sure you are running this file via Live Server (http://localhost), not by double-clicking it!";
+            });
+        }
+    </script>
+
+</body>
+</html>
